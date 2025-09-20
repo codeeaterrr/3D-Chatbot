@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>3D Chatbot</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+      * {
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Orbitron', sans-serif;
+    }
+  
+  
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #ffffff;
+      font-family: "Poppins", sans-serif;
+      transition: background-color 0.6s ease;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    body.dark-mode {
+      background-color: #000000;
+    }
+
+    .chat-container {
+      position: fixed;
+      z-index: 1000;
+    }
+
+    /* 3D Chat Button - Responsive */
+    .chatbot-btn {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #4a90e2, #357ab7);
+      box-shadow: -8px -8px 20px rgba(255, 255, 255, 0.6),
+                  8px 8px 20px rgba(0, 0, 0, 0.3),
+                  0 0 30px rgba(74, 144, 226, 0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: white;
+      font-size: 30px;
+      cursor: grab;
+      transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+      z-index: 2;
+      user-select: none;
+    }
+
+    .chatbot-btn:active {
+      cursor: grabbing;
+    }
+
+    @media (min-width: 768px) {
+      .chatbot-btn {
+        width: 90px;
+        height: 90px;
+        font-size: 36px;
+      }
+    }
+
+    body.dark-mode .chatbot-btn {
+      background: linear-gradient(145deg, #ff9800, #e65100);
+      box-shadow: -8px -8px 20px rgba(255, 255, 255, 0.05),
+                  8px 8px 20px rgba(0, 0, 0, 0.8),
+                  0 0 30px rgba(255, 152, 0, 0.5);
+    }
+
+    .chatbot-btn:hover {
+      transform: translateY(-8px) scale(1.1);
+      box-shadow: -12px -12px 25px rgba(255, 255, 255, 0.7),
+                  12px 12px 25px rgba(0, 0, 0, 0.4),
+                  0 0 40px rgba(74, 144, 226, 0.7);
+    }
+
+    .chatbot-btn:active {
+      transform: translateY(3px) scale(0.95);
+      box-shadow: inset 6px 6px 12px rgba(0, 0, 0, 0.4),
+                  inset -6px -6px 12px rgba(255, 255, 255, 0.3),
+                  0 0 20px rgba(74, 144, 226, 0.3);
+    }
+
+    /* Chat Card - Responsive */
+    .chat-card {
+      position: absolute;
+      bottom: calc(100% + 20px);
+      right: 0;
+      width: 90vw;
+      max-width: 400px;
+      max-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(15px);
+      color: #333;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25),
+                  0 0 30px rgba(74, 144, 226, 0.3);
+      opacity: 0;
+      transform: scale(0.9) translateY(20px);
+      transform-origin: bottom right;
+      transition: all 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    @media (max-width: 480px) {
+      .chat-card {
+        width: 85vw;
+        max-height: 60vh;
+      }
+    }
+
+    body.dark-mode .chat-card {
+      background: rgba(20, 20, 20, 0.95);
+      color: #eee;
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.9),
+                  0 0 30px rgba(255, 152, 0, 0.3);
+    }
+
+    .chat-card.active {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+    }
+
+    .chat-header {
+      padding: 16px;
+      font-weight: bold;
+      font-size: 18px;
+      background: linear-gradient(135deg, #4a90e2, #357ab7);
+      color: #fff;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    body.dark-mode .chat-header {
+      background: linear-gradient(135deg, #ff9800, #e65100);
+    }
+
+    .chat-messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      font-size: 14px;
+      min-height: 200px;
+    }
+
+    .chat-messages::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-messages::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.1);
+      border-radius: 10px;
+    }
+
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: #4a90e2;
+      border-radius: 10px;
+    }
+
+    body.dark-mode .chat-messages::-webkit-scrollbar-thumb {
+      background: #ff9800;
+    }
+
+    .message-container {
+      display: flex;
+      margin: 12px 0;
+    }
+
+    .message-container.user {
+      justify-content: flex-end;
+    }
+
+    .message {
+      padding: 12px 16px;
+      border-radius: 18px;
+      max-width: 80%;
+      word-wrap: break-word;
+      animation: fadeIn 0.4s ease;
+      position: relative;
+    }
+
+    .user .message {
+      background: linear-gradient(135deg, #4a90e2, #357ab7);
+      color: #fff;
+      border-bottom-right-radius: 3px;
+    }
+
+    body.dark-mode .user .message {
+      background: linear-gradient(135deg, #ff9800, #e65100);
+    }
+
+    .bot .message {
+      background: rgba(255, 255, 255, 0.9);
+      color: #333;
+      border-bottom-left-radius: 3px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+
+    body.dark-mode .bot .message {
+      background: rgba(40, 40, 40, 0.9);
+      color: #eee;
+    }
+
+    .message-time {
+      font-size: 10px;
+      margin-top: 4px;
+      opacity: 0.7;
+      text-align: right;
+    }
+
+    .bot .message-time {
+      text-align: left;
+    }
+
+    .typing-indicator {
+      display: flex;
+      padding: 12px 16px;
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 18px;
+      max-width: 30%;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    }
+
+    body.dark-mode .typing-indicator {
+      background: rgba(40, 40, 40, 0.7);
+    }
+
+    .typing-dot {
+      width: 8px;
+      height: 8px;
+      margin: 0 3px;
+      background-color: #4a90e2;
+      border-radius: 50%;
+      animation: typingAnimation 1.4s infinite ease-in-out;
+    }
+
+    body.dark-mode .typing-dot {
+      background-color: #ff9800;
+    }
+
+    .typing-dot:nth-child(1) { animation-delay: 0s; }
+    .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes typingAnimation {
+      0%, 60%, 100% { transform: translateY(0); }
+      30% { transform: translateY(-5px); }
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(10px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+
+    .chat-input {
+      display: flex;
+      border-top: 1px solid rgba(0, 0, 0, 0.1);
+      background: rgba(255, 255, 255, 0.6);
+      padding: 10px;
+    }
+
+    body.dark-mode .chat-input {
+      border-top: 1px solid #333;
+      background: rgba(30, 30, 30, 0.6);
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 12px 16px;
+      border: none;
+      outline: none;
+      font-size: 14px;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 20px;
+      margin-right: 10px;
+      color: #333;
+      box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.1);
+      transition: all 0.3s ease;
+    }
+
+    body.dark-mode .chat-input input {
+      background: rgba(30, 30, 30, 0.8);
+      color: #eee;
+      box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.3);
+    }
+
+    .chat-input input:focus {
+      box-shadow: inset 2px 2px 8px rgba(0, 0, 0, 0.2), 0 0 10px rgba(74, 144, 226, 0.3);
+    }
+
+    body.dark-mode .chat-input input:focus {
+      box-shadow: inset 2px 2px 8px rgba(0, 0, 0, 0.5), 0 0 10px rgba(255, 152, 0, 0.3);
+    }
+
+    .chat-input button {
+      background: linear-gradient(135deg, #4a90e2, #357ab7);
+      color: #fff;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.2);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .chat-input button:hover {
+      transform: translateY(-2px) rotate(5deg);
+      box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .chat-input button:active {
+      transform: translateY(1px);
+      box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    body.dark-mode .chat-input button {
+      background: linear-gradient(135deg, #ff9800, #e65100);
+    }
+
+    body.dark-mode .chat-input button:hover {
+      box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.5);
+    }
+
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 10px;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.5);
+      border-top: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    body.dark-mode .options {
+      background: rgba(30, 30, 30, 0.5);
+      border-top: 1px solid #333;
+    }
+
+    .option-btn {
+      padding: 8px 12px;
+      background: rgba(255, 255, 255, 0.8);
+      border: none;
+      border-radius: 16px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+    }
+
+    body.dark-mode .option-btn {
+      background: rgba(40, 40, 40, 0.8);
+      color: #eee;
+    }
+
+    .option-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.2);
+      background: #4a90e2;
+      color: white;
+    }
+
+    body.dark-mode .option-btn:hover {
+      background: #ff9800;
+    }
+
+    /* Content to demonstrate background change */
+    .content {
+      text-align: center;
+      max-width: 800px;
+      padding: 20px;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      color: #333;
+      transition: color 0.6s ease;
+    }
+
+    body.dark-mode h1 {
+      color: #fff;
+    }
+
+    p {
+      margin-bottom: 15px;
+      color: #555;
+      transition: color 0.6s ease;
+    }
+
+    body.dark-mode p {
+      color: #ccc;
+    }
+
+    .feature {
+      display: flex;
+      align-items: center;
+      margin: 20px 0;
+      padding: 15px;
+      background: rgba(255, 255, 255, 0.8);
+      border-radius: 10px;
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      transition: all 0.6s ease;
+    }
+
+    body.dark-mode .feature {
+      background: rgba(30, 30, 30, 0.8);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .feature i {
+      font-size: 30px;
+      margin-right: 15px;
+      color: #4a90e2;
+      transition: color 0.6s ease;
+    }
+
+    body.dark-mode .feature i {
+      color: #ff9800;
+    }
+
+    .feature-content h3 {
+      margin-bottom: 5px;
+      color: #333;
+      transition: color 0.6s ease;
+    }
+
+    body.dark-mode .feature-content h3 {
+      color: #fff;
+    }
+    
+    /* Dragging instructions */
+    .drag-instruction {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      z-index: 999;
+      animation: fadeInOut 3s infinite;
+    }
+    
+    @keyframes fadeInOut {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+<div class="content">
+    <h1>CODE EATER</h1>
+    <p>This page demonstrates a responsive 3D chatbot that works on both mobile and desktop devices.</p>
+    <p>Click the chatbot button to toggle the chat and change the background from white to black.</p>
+    <p>You can now drag the chatbot icon anywhere on the screen!</p>
+    
+    <div class="feature">
+      <i class="fas fa-mobile-alt"></i>
+      <div class="feature-content">
+        <h3>Mobile Responsive</h3>
+        <p>The chatbot adapts to different screen sizes with appropriate sizing and spacing.</p>
+      </div>
+    </div>
+    
+    <div class="feature">
+      <i class="fas fa-desktop"></i>
+      <div class="feature-content">
+        <h3>Desktop Optimized</h3>
+        <p>On larger screens, the chatbot expands with more spacious layouts.</p>
+      </div>
+    </div>
+    
+    <div class="feature">
+      <i class="fas fa-paint-brush"></i>
+      <div class="feature-content">
+        <h3>Background Toggle</h3>
+        <p>Clicking the chatbot button toggles the background between white and black.</p>
+      </div>
+    </div>
+    
+    <div class="feature">
+      <i class="fas fa-arrows-alt"></i>
+      <div class="feature-content">
+        <h3>Draggable Icon</h3>
+        <p>Now you can drag the chatbot icon anywhere on the screen for better positioning.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-container" id="chatContainer">
+    <div class="chatbot-btn" id="chatBtn">
+      <i class="fas fa-robot"></i>
+    </div>
+    <div class="chat-card" id="chatCard">
+      <div class="chat-header">Code Eater Bot 🤖</div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="message-container bot">
+          <div class="message">
+            Hello! I'm Code Eater Bot. How can I help you today?
+            <div class="message-time">Just now</div>
+          </div>
+        </div>
+      </div>
+      <div class="options">
+        <button class="option-btn" data-msg="What can you do?">Features</button>
+        <button class="option-btn" data-msg="Tell me a joke">Joke</button>
+        <button class="option-btn" data-msg="How do I code?">Coding Help</button>
+        <button class="option-btn" data-msg="Clear chat">Clear</button>
+      </div>
+      <div class="chat-input">
+        <input type="text" id="userInput" placeholder="Type your message...">
+        <button id="sendBtn"><i class="fas fa-paper-plane"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const chatBtn = document.getElementById("chatBtn");
+    const chatContainer = document.getElementById("chatContainer");
+    const chatCard = document.getElementById("chatCard");
+    const chatMessages = document.getElementById("chatMessages");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const body = document.body;
+    const optionButtons = document.querySelectorAll('.option-btn');
+
+    // Enhanced responses with more options
+    const responses = {
+      "hi": "Hello Code Eater! How can I help you with your programming journey today?",
+      "hello": "Hello there! Ready to code something amazing?",
+      "whats your programming language?": "I'm built with HTML, CSS and JavaScript, but I can help with many programming languages!",
+      "what can you do?": "I can answer coding questions, explain concepts, provide examples, and even tell programming jokes!",
+      "tell me a joke": "Why do programmers prefer dark mode? Because light attracts bugs! 😄",
+      "how do i code?": "Start with the basics! Pick a language like Python or JavaScript, find good tutorials, and practice every day.",
+      "clear chat": "Chat cleared! How can I help you?",
+      "default": "I'm not sure I understand. Try asking about programming, coding help, or request a joke!"
+    };
+
+    // Dragging functionality
+    let isDragging = false;
+    let currentX;
+    let currentY;
+    let initialX;
+    let initialY;
+    let xOffset = 0;
+    let yOffset = 0;
+
+    // Set initial position to bottom right
+    chatContainer.style.bottom = "20px";
+    chatContainer.style.right = "20px";
+
+    chatBtn.addEventListener("mousedown", dragStart);
+    chatBtn.addEventListener("touchstart", dragStart);
+    
+    document.addEventListener("mousemove", drag);
+    document.addEventListener("touchmove", drag);
+    
+    document.addEventListener("mouseup", dragEnd);
+    document.addEventListener("touchend", dragEnd);
+
+    function dragStart(e) {
+      if (e.type === "touchstart") {
+        initialX = e.touches[0].clientX - xOffset;
+        initialY = e.touches[0].clientY - yOffset;
+      } else {
+        initialX = e.clientX - xOffset;
+        initialY = e.clientY - yOffset;
+      }
+
+      if (e.target === chatBtn) {
+        isDragging = true;
+        
+        // Change cursor to grabbing
+        chatBtn.style.cursor = "grabbing";
+      }
+    }
+
+    function drag(e) {
+      if (isDragging) {
+        e.preventDefault();
+        
+        if (e.type === "touchmove") {
+          currentX = e.touches[0].clientX - initialX;
+          currentY = e.touches[0].clientY - initialY;
+        } else {
+          currentX = e.clientX - initialX;
+          currentY = e.clientY - initialY;
+        }
+
+        xOffset = currentX;
+        yOffset = currentY;
+
+        setTranslate(currentX, currentY, chatContainer);
+      }
+    }
+
+    function setTranslate(xPos, yPos, el) {
+      el.style.transform = "translate3d(" + xPos + "px, " + yPos + "px, 0)";
+    }
+
+    function dragEnd() {
+      initialX = currentX;
+      initialY = currentY;
+      
+      isDragging = false;
+      
+      // Reset cursor
+      chatBtn.style.cursor = "grab";
+    }
+
+    // Toggle chat and background
+    chatBtn.addEventListener("click", (e) => {
+      // Only toggle if not dragging (to prevent toggle after drag)
+      if (!isDragging) {
+        chatCard.classList.toggle("active");
+        body.classList.toggle("dark-mode");
+        
+        // Add a subtle rotation effect when opening/closing
+        if (chatCard.classList.contains("active")) {
+          chatBtn.style.transform += " rotate(360deg)";
+          setTimeout(() => {
+            userInput.focus();
+          }, 500);
+        } else {
+          chatBtn.style.transform = chatContainer.style.transform;
+        }
+      }
+    });
+
+    // Add message to chat
+    function addMessage(content, sender) {
+      const container = document.createElement("div");
+      container.className = `message-container ${sender}`;
+      
+      const msg = document.createElement("div");
+      msg.className = `message`;
+      msg.textContent = content;
+      
+      const time = document.createElement("div");
+      time.className = "message-time";
+      time.textContent = getCurrentTime();
+      
+      msg.appendChild(time);
+      container.appendChild(msg);
+      chatMessages.appendChild(container);
+      
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // Show typing indicator
+    function showTyping() {
+      const container = document.createElement("div");
+      container.className = "message-container bot";
+      
+      const indicator = document.createElement("div");
+      indicator.className = "typing-indicator";
+      
+      for (let i = 0; i < 3; i++) {
+        const dot = document.createElement("div");
+        dot.className = "typing-dot";
+        indicator.appendChild(dot);
+      }
+      
+      container.appendChild(indicator);
+      chatMessages.appendChild(container);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      
+      return container;
+    }
+
+    // Remove typing indicator
+    function removeTyping(typingElement) {
+      if (typingElement && typingElement.parentNode) {
+        typingElement.parentNode.removeChild(typingElement);
+      }
+    }
+
+    // Get current time for message timestamp
+    function getCurrentTime() {
+      const now = new Date();
+      return `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+    }
+
+    // Handle user message
+    function handleUserMessage() {
+      const text = userInput.value.trim();
+      if (!text) return;
+      
+      addMessage(text, "user");
+      userInput.value = "";
+      
+      const typingElement = showTyping();
+      
+      setTimeout(() => {
+        removeTyping(typingElement);
+        
+        // Check for exact matches first
+        let reply = responses[text.toLowerCase()];
+        
+        // If no exact match, check for partial matches
+        if (!reply) {
+          for (const key in responses) {
+            if (text.toLowerCase().includes(key) && key !== "default") {
+              reply = responses[key];
+              break;
+            }
+          }
+        }
+        
+        // If still no match, use default response
+        if (!reply) reply = responses["default"];
+        
+        addMessage(reply, "bot");
+      }, 1000 + Math.random() * 1000); // Random delay for more natural feel
+    }
+
+    // Event listeners
+    sendBtn.addEventListener("click", handleUserMessage);
+    userInput.addEventListener("keypress", e => {
+      if (e.key === "Enter") handleUserMessage();
+    });
+
+    // Quick option buttons
+    optionButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        const msg = button.getAttribute('data-msg');
+        if (msg === "Clear chat") {
+          chatMessages.innerHTML = '';
+          addMessage("Chat cleared! How can I help you?", "bot");
+        } else {
+          userInput.value = msg;
+          handleUserMessage();
+        }
+      });
+    });
+
+    // Close chat when clicking outside
+    document.addEventListener('click', (e) => {
+      if (chatCard.classList.contains('active') && 
+          !chatCard.contains(e.target) && 
+          !chatBtn.contains(e.target)) {
+        chatCard.classList.remove('active');
+        body.classList.remove('dark-mode');
+        chatBtn.style.transform = chatContainer.style.transform;
+      }
+    });
+  </script>
+</body>
+</html>
